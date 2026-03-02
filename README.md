@@ -1,6 +1,6 @@
 # Agent Logging
 
-This repository provides a logging component of the multi-level explainability framework for multi-agent BDI systems. This component aims to capture snapshots and generate logs of the multi-agent system implemented using the `Jacamo` framework. The log file can be uploaded in the [Explanation Component](https://yan-elena.github.io/agent-explanation/) to explain the agent behaviour.
+This repository provides a logging component of the multi-level explainability framework for multi-agent BDI systems. This component aims to capture snapshots and generate logs of the multi-agent system implemented using the `Jacamo` framework. The log file can be uploaded in the [Explanation Component](https://gitlab.emse.fr/explainability-nmas/explanation-component) to explain the agent behaviour.
 
 ## A Multi-Level Explainability Framework for Engineering and Understanding BDI Agents
 
@@ -56,8 +56,8 @@ agent bob {
 ```
 
 3. Launch the application! The agent's logs generated as readable files (`.log`) and as `.json` files are located in the `/log` folder.
-4. You can try our [web application](https://yan-elena.github.io/agent-explanation/), to explore the narrative of the system at multiple levels! 
+4. You can try our [web application](https://explanation-component-813901.pages.emse.fr/), to explore the narrative of the system at multiple levels! 
 
 ## Example
 
-An example of the configuration and use of this framework can be found in this repository: [Domestic Robot Example](https://github.com/yan-elena/domestic-robot-example)
+An example of the configuration and use of this framework can be found in this repository: [Domestic Robot Example](https://gitlab.emse.fr/explainability-nmas/domestic-robot-example)
