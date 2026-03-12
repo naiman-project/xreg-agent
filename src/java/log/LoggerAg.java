@@ -36,6 +36,7 @@ public class LoggerAg extends Agent implements GoalListener, CircumstanceListene
 
     private final EventLogger eventLogger;
     private String agentName;
+   
 
     /**
      * Creates a new instance of {@link LoggerAg} and initialized the logger.
@@ -50,6 +51,7 @@ public class LoggerAg extends Agent implements GoalListener, CircumstanceListene
     public void initAg() {
         super.initAg();
         this.agentName = ts.getAgArch().getAgName();
+    
 
         // add listeners
         getTS().addGoalListener(this);
@@ -58,7 +60,7 @@ public class LoggerAg extends Agent implements GoalListener, CircumstanceListene
     }
 
     @Override
-    public Option selectOption(List<Option> options) {
+    public Option selectOption(List<Option> options) throws NoOptionException {
         final SelectPlanEvent event = new SelectPlanEvent(getTS().getC().getSelectedEvent().getTrigger(), options);
         final Option selected = super.selectOption(options);
         event.setSelected(selected);
@@ -71,6 +73,7 @@ public class LoggerAg extends Agent implements GoalListener, CircumstanceListene
     @Override
     public void goalStarted(Event goal) {
         this.eventLogger.publishEvent(agentName, new GoalCreated(goal));
+       
     }
 
     @Override
@@ -126,7 +129,7 @@ public class LoggerAg extends Agent implements GoalListener, CircumstanceListene
             eventLogger.publishEvent(agentName, new NewAgentSignal(trigger));
         }
     }
-
+    
     @Override
     public void intentionAdded(Intention i) {
         this.eventLogger.publishEvent(agentName, new IntentionCreated(i));

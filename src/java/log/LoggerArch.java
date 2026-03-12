@@ -45,6 +45,7 @@ public class LoggerArch extends AgArch {
         eventLogger.publishEvent(getAgName(), new ReasoningCycleStarted(getCycleNumber()));
     }
 
+
     @Override
     public void reasoningCycleFinished() {
         super.reasoningCycleFinished();
@@ -81,4 +82,5 @@ public class LoggerArch extends AgArch {
         super.sendMsg(m);
         this.eventLogger.publishEvent(getAgName(), new SendMessage(m, getTS().getC().getSelectedIntention()));
     }
+    
 }
