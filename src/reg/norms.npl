@@ -1,0 +1,62 @@
+scope main {
+
+   
+    //---------------STATE 1: PROHIBITION  —  things agents are NOT allowed to do-----------
+    
+
+    // Prohibition 1 — picker cannot create orders (only manager has authority)
+
+    norm n_no_create_picker
+    : not has_authority
+    -> prohibition(picker, n_no_create_picker, create_order(X, Y), `600 seconds`).
+
+    // Prohibition 2 — packer cannot create orders
+    
+    norm n_no_create_packer
+    : not has_authority
+    -> prohibition(packer, n_no_create_packer, create_order(X, Y), `600 seconds`).
+
+    // Prohibition 3 — picker cannot pick when any stock is at zero
+    
+    norm n_no_pick_zero_book
+    : stock_book(0)
+    -> prohibition(picker, n_no_pick_zero_book, pick_order(X, Y), `60 seconds`).
+
+    norm n_no_pick_zero_pen
+    : stock_pen(0)
+    -> prohibition(picker, n_no_pick_zero_pen, pick_order(X, Y), `60 seconds`).
+
+    norm n_no_pick_zero_paper
+    : stock_paper(0)
+    -> prohibition(picker, n_no_pick_zero_paper, pick_order(X, Y), `60 seconds`).
+
+    // --------------STATE 2: OBLIGATION  —  things agents MUST do-----------------
+
+
+    // Obligation 1 — manager must replenish each item when it hits zero
+   
+    norm n_must_replenish_book
+    : stock_book(0)
+    -> obligation(warehouse_manager, n_must_replenish_book, replenish_stock("book"), `120 seconds`).
+
+    norm n_must_replenish_pen
+    : stock_pen(0)
+    -> obligation(warehouse_manager, n_must_replenish_pen, replenish_stock("pen"), `120 seconds`).
+
+    norm n_must_replenish_paper
+    : stock_paper(0)
+    -> obligation(warehouse_manager, n_must_replenish_paper, replenish_stock("paper"), `120 seconds`).
+
+
+    
+    // -----------STATE 3: PERMISSION  —  things agents ARE allowed to do---------------
+    
+
+    // Permission — only manager (who holds has_authority) is permitted to
+    // replenish stock. Manager checks this before executing replenish_stock.
+  
+    norm n_manager_can_replenish
+    : has_authority
+    -> permission(warehouse_manager, n_manager_can_replenish, manage_stock, `600 seconds`).
+
+}

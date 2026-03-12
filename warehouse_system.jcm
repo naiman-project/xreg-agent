@@ -1,0 +1,40 @@
+// Warehouse Management System - JaCaMo Configuration
+// Multiple agents coordinating to manage warehouse operations
+
+mas warehouse_system {
+
+    // Agent 1: Warehouse Manager
+    // Role: Creates orders, monitors stock, coordinates operations
+    agent warehouse_manager {
+        ag-arch: log.LoggerArch
+        ag-class: log.NormativeLogAg("src/reg/norms.npl")
+        
+        focus: warehouse.inventory
+        focus: warehouse.order_queue
+    }
+
+    // Agent 2: Picker
+    // Role: Picks items from inventory for orders
+    agent picker {
+        ag-arch: log.LoggerArch
+        ag-class: log.NormativeLogAg("src/reg/norms.npl")
+
+        focus: warehouse.inventory
+        focus: warehouse.order_queue
+    }
+
+    // Agent 3: Packer
+    // Role: Packs picked items and ships orders
+    agent packer {
+        ag-arch: log.LoggerArch
+        ag-class: log.NormativeLogAg("src/reg/norms.npl")
+
+        focus: warehouse.order_queue
+    }
+
+    // Workspace with artifacts
+    workspace warehouse {
+        artifact inventory: warehouse.Inventory
+        artifact order_queue: warehouse.OrderQueue
+    }
+}

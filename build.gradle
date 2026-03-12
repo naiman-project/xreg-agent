@@ -14,7 +14,7 @@ group   'org.jacamo'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
@@ -33,8 +33,9 @@ repositories {
 dependencies {
     //implementation('org.jacamo:jacamo:1.1')
     implementation('com.google.code.gson:gson:2.8.8')
-    implementation('io.github.jason-lang:jason-interpreter:3.2.1-SNAPSHOT')
-    implementation('org.jacamo:jacamo:1.2-SNAPSHOT')
+    implementation('io.github.jason-lang:jason-interpreter:3.3.0')
+    implementation('org.jacamo:jacamo:1.3.0')
+    implementation('org.jacamo:npl:0.6.1')
 }
 
 sourceSets {
@@ -59,7 +60,7 @@ task run (type: JavaExec, dependsOn: 'classes') {
         mkdir 'log'
     }
     mainClass = 'jacamo.infra.JaCaMoLauncher'
-    args 'agent_logging.jcm'
+    args 'warehouse_system.jcm'
     // jvmArgs '-Xss15m'
     classpath sourceSets.main.runtimeClasspath
 }
@@ -90,8 +91,8 @@ task uberJar(type: Jar, dependsOn: 'classes') {
 
     doFirst {
         copy {
-            from 'agent_logging.jcm'
-            rename 'agent_logging.jcm','default.jcm'
+            from 'warehouse_system.jcm'
+            rename 'warehouse_system.jcm','default.jcm'
             into project.buildDir.absolutePath + '/jcm'
         }
     }
