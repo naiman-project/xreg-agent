@@ -92,7 +92,7 @@ current_task("").            // Current order being packed
 +active(obligation(Ag, Norm, What, Deadline)) : .my_name(Ag) <-
     .print("[PACKER] Norm ", Norm, " active — must achieve: ", What, " (deadline: ", Deadline, ")").
 // ===========================================
-/ ===========================================
+// ===========================================
 
 -!create_order(OrderId, Items) <-
     .print("[PACKER] ✗ Norm violation blocked: not authorised to create order ", OrderId).
