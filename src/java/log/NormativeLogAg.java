@@ -15,6 +15,16 @@ import event.planEvent.PlanRemoved;
 import event.planEvent.SelectPlanEvent;
 import event.signalEvent.NewAgentSignal;
 import event.signalEvent.NewArtifactSignal;
+import event.normEvent.obligation.ObligationActivated;
+import event.normEvent.obligation.ObligationFulfilled;
+import event.normEvent.obligation.ObligationUnfulfilled;
+import event.normEvent.obligation.ObligationInactive;
+import event.normEvent.prohibition.ProhibitionActivated;
+import event.normEvent.prohibition.ProhibitionFulfilled;
+import event.normEvent.prohibition.ProhibitionUnfulfilled;
+import event.normEvent.prohibition.ProhibitionInactive;
+import event.normEvent.permission.PermissionActivated;
+import event.normEvent.permission.PermissionInactive;
 import event.speechActMessageEvent.NewSpeechActMessage;
 import event.speechActMessageEvent.SelectedMessage;
 import jason.asSemantics.*;
@@ -34,7 +44,7 @@ import util.NPLMonitor;
 import java.util.List;
 import java.util.Queue;
 
-import cartago.manual.syntax.Structure;
+import jason.asSyntax.Structure;
 
 /**
  * This class logs events related to goals, circumstance, and plan library.
@@ -195,28 +205,56 @@ public class NormativeLogAg extends NormativeAg implements GoalListener, Circums
     public void planRemoved(Plan plan) {
         this.eventLogger.publishEvent(agentName, new PlanRemoved(plan));
     }
+  
+    // NormativeListener callbacks
+
     @Override
     public void created(NormInstance o) {
-   }
+        if (o.isObligation()) {
+            eventLogger.publishEvent(agentName, new ObligationActivated(o));
+        } else if (o.isProhibition()) {
+            eventLogger.publishEvent(agentName, new ProhibitionActivated(o));
+        } else if (o.isPermission()) {
+            eventLogger.publishEvent(agentName, new PermissionActivated(o));
+        }
+    }
 
-   @Override
+    @Override
     public void fulfilled(NormInstance o) {
-   }
+        if (o.isObligation()) {
+            eventLogger.publishEvent(agentName, new ObligationFulfilled(o));
+        } else if (o.isProhibition()) {
+            eventLogger.publishEvent(agentName, new ProhibitionFulfilled(o));
+        }
+    }
 
-   @Override
+    @Override
     public void unfulfilled(NormInstance o) {
-   }
+        if (o.isObligation()) {
+            eventLogger.publishEvent(agentName, new ObligationUnfulfilled(o));
+        } else if (o.isProhibition()) {
+            eventLogger.publishEvent(agentName, new ProhibitionUnfulfilled(o));
+        }
+    }
 
-   @Override
+    @Override
     public void inactive(NormInstance o) {
-   }
+        if (o.isObligation()) {
+            eventLogger.publishEvent(agentName, new ObligationInactive(o));
+        } else if (o.isProhibition()) {
+            eventLogger.publishEvent(agentName, new ProhibitionInactive(o));
+        } else if (o.isPermission()) {
+            eventLogger.publishEvent(agentName, new PermissionInactive(o));
+        }
+    }
 
-   
-   //@Override
-    //public void failure(Structure f) {
-   //}
+    @Override
+    public void failure(Structure f) {
+        System.out.println("[NORM][" + agentName + "] FAILURE — norm eval error: " + f);
+    }
 
-   @Override
+    @Override
     public void sanction(String normId, NPLInterpreter.EventType event, Literal sanction) {
-   }
+        System.out.println("[NORM][" + agentName + "] SANCTION — norm: " + normId + " | event: " + event + " | sanction: " + sanction);
+    }
 }
