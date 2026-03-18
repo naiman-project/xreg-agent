@@ -1,0 +1,24 @@
+package event.normEvent.prohibition;
+
+import event.normEvent.NormEvent;
+import npl.NormInstance;
+
+/**
+ * A norm event representing a prohibition that has become inactive.
+ * Triggered when the maintenance condition (¬r) no longer holds.
+ */
+public class ProhibitionInactive extends NormEvent {
+
+    /**
+     * Creates an instance of {@link ProhibitionInactive}.
+     * @param norm the inactive prohibition norm instance
+     */
+    public ProhibitionInactive(NormInstance norm) {
+        super(norm);
+    }
+
+    @Override
+    public String logEvent() {
+        return "Prohibition " + normInfo.getNormId() + " inactive — maintenance condition no longer holds for agent " + normInfo.getAgent();
+    }
+}
