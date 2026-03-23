@@ -19,6 +19,8 @@ public class ObligationUnfulfilled extends NormEvent {
 
     @Override
     public String logEvent() {
-        return "Obligation " + normInfo.getNormId() + " unfulfilled — agent " + normInfo.getAgent() + " failed to achieve: " + normInfo.getAim() + " before deadline";
+        return "Obligation " + normInfo.getNormId() + " unfulfilled — agent " + normInfo.getAgent() + " failed to achieve: " + normInfo.getAim()
+                + normInfo.getTimeDeadline().map(d -> " — time deadline was: " + d).orElse("")
+                + normInfo.getStateDeadline().map(d -> " — state deadline was: " + d).orElse("");
     }
 }

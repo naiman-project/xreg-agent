@@ -19,6 +19,9 @@ public class ProhibitionActivated extends NormEvent {
 
     @Override
     public String logEvent() {
-        return "Prohibition " + normInfo.getNormId() + " activated — agent " + normInfo.getAgent() + " must not: " + normInfo.getAim();
+        return "Prohibition " + normInfo.getNormId() + " activated — agent " + normInfo.getAgent() + " must not: " + normInfo.getAim()
+                + normInfo.getActivationCondition().map(c -> " — when: " + c).orElse("")
+                + normInfo.getTimeDeadline().map(d -> " — time deadline: " + d).orElse("")
+                + normInfo.getStateDeadline().map(d -> " — state deadline: " + d).orElse("");
     }
 }

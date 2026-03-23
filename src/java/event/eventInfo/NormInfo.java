@@ -1,5 +1,6 @@
 package event.eventInfo;
 
+import jason.asSyntax.LogicalFormula;
 import npl.NormInstance;
 
 import java.util.Optional;
@@ -15,6 +16,9 @@ public class NormInfo {
     private final String aim;
     private final String state;
     private final Optional<String> maintenanceCondition;
+    private final Optional<String> activationCondition;
+    private final Optional<String> timeDeadline;
+    private final Optional<String> stateDeadline;
 
     /**
      * Creates a new instance of {@link NormInfo} from the given norm instance.
@@ -25,8 +29,25 @@ public class NormInfo {
         this.agent = norm.getAg() != null ? norm.getAg().toString() : "";
         this.aim = norm.getAim() != null ? norm.getAim().toString() : "";
         this.state = norm.getState() != null ? norm.getState().toString() : "";
+
         this.maintenanceCondition = norm.getMaintenanceCondition() != null
                 ? Optional.of(norm.getMaintenanceCondition().toString())
+                : Optional.empty();
+
+        // activation condition comes directly from INorm.getCondition() — no string parsing needed
+        LogicalFormula condition = norm.getNorm() != null ? norm.getNorm().getCondition() : null;
+        this.activationCondition = condition != null
+                ? Optional.of(condition.toString())
+                : Optional.empty();
+
+        // getTimeDeadline() returns long (0 means no deadline set)
+        this.timeDeadline = norm.getTimeDeadline() > 0
+                ? Optional.of(String.valueOf(norm.getTimeDeadline()))
+                : Optional.empty();
+
+        // state-based deadline — a belief/condition that ends the norm
+        this.stateDeadline = norm.getStateDeadline() != null
+                ? Optional.of(norm.getStateDeadline().toString())
                 : Optional.empty();
 
         if (norm.isObligation()) {
@@ -88,6 +109,31 @@ public class NormInfo {
         return maintenanceCondition;
     }
 
+    /**
+     * Retrieves the activation condition of the norm, if present.
+     * Comes directly from INorm.getCondition() — no string parsing needed.
+     * @return an optional of the activation condition
+     */
+    public Optional<String> getActivationCondition() {
+        return activationCondition;
+    }
+
+    /**
+     * Retrieves the time-based deadline of the norm, if present.
+     * @return an optional of the time deadline (epoch millis as string)
+     */
+    public Optional<String> getTimeDeadline() {
+        return timeDeadline;
+    }
+
+    /**
+     * Retrieves the state-based deadline of the norm, if present.
+     * @return an optional of the state deadline
+     */
+    public Optional<String> getStateDeadline() {
+        return stateDeadline;
+    }
+
     @Override
     public String toString() {
         StringBuilder out = new StringBuilder();
@@ -96,6 +142,9 @@ public class NormInfo {
         out.append(" aim: ").append(aim);
         out.append(" [").append(state).append("]");
         maintenanceCondition.ifPresent(c -> out.append(" while: ").append(c));
+        activationCondition.ifPresent(c -> out.append(" when: ").append(c));
+        timeDeadline.ifPresent(d -> out.append(" time deadline: ").append(d));
+        stateDeadline.ifPresent(d -> out.append(" state deadline: ").append(d));
         return out.toString();
     }
 }
