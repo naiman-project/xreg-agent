@@ -22,6 +22,7 @@ public class PermissionInactive extends NormEvent {
         return "Permission " + normInfo.getNormId() + " inactive — expired or condition no longer holds for agent " + normInfo.getAgent()
                 + normInfo.getMaintenanceCondition().map(c -> " — condition was: " + c).orElse("")
                 + normInfo.getTimeDeadline().map(d -> " — time deadline: " + d).orElse("")
-                + normInfo.getStateDeadline().map(d -> " — state deadline: " + d).orElse("");
+                + normInfo.getStateDeadline().map(d -> " — state deadline: " + d).orElse("")
+                + (normInfo.getIfInactiveSanctions().isEmpty() ? "" : " — sanctions: " + normInfo.getIfInactiveSanctions());
     }
 }

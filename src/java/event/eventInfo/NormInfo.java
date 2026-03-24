@@ -1,9 +1,12 @@
 package event.eventInfo;
 
+import jason.asSyntax.Literal;
 import jason.asSyntax.LogicalFormula;
 import npl.NormInstance;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * A class that saves the relevant information about a norm instance.
@@ -19,6 +22,9 @@ public class NormInfo {
     private final Optional<String> activationCondition;
     private final Optional<String> timeDeadline;
     private final Optional<String> stateDeadline;
+    private final List<String> ifFulfilledSanctions;
+    private final List<String> ifUnfulfilledSanctions;
+    private final List<String> ifInactiveSanctions;
 
     /**
      * Creates a new instance of {@link NormInfo} from the given norm instance.
@@ -49,6 +55,22 @@ public class NormInfo {
         this.stateDeadline = norm.getStateDeadline() != null
                 ? Optional.of(norm.getStateDeadline().toString())
                 : Optional.empty();
+
+        // sanctions
+        List<Literal> fulfilled = norm.getNorm() != null ? norm.getNorm().ifFulfilledSanction() : null;
+        this.ifFulfilledSanctions = fulfilled != null
+                ? fulfilled.stream().map(Literal::toString).collect(Collectors.toList())
+                : List.of();
+
+        List<Literal> unfulfilled = norm.getNorm() != null ? norm.getNorm().ifUnfulfilledSanction() : null;
+        this.ifUnfulfilledSanctions = unfulfilled != null
+                ? unfulfilled.stream().map(Literal::toString).collect(Collectors.toList())
+                : List.of();
+
+        List<Literal> inactive = norm.getNorm() != null ? norm.getNorm().ifInactiveSanction() : null;
+        this.ifInactiveSanctions = inactive != null
+                ? inactive.stream().map(Literal::toString).collect(Collectors.toList())
+                : List.of();
 
         if (norm.isObligation()) {
             this.normType = "obligation";
@@ -134,6 +156,30 @@ public class NormInfo {
         return stateDeadline;
     }
 
+    /**
+     * Retrieves the sanctions applied when the norm is fulfilled.
+     * @return list of fulfilled sanctions (empty if none)
+     */
+    public List<String> getIfFulfilledSanctions() {
+        return ifFulfilledSanctions;
+    }
+
+    /**
+     * Retrieves the sanctions applied when the norm is unfulfilled/violated.
+     * @return list of unfulfilled sanctions (empty if none)
+     */
+    public List<String> getIfUnfulfilledSanctions() {
+        return ifUnfulfilledSanctions;
+    }
+
+    /**
+     * Retrieves the sanctions applied when the maintenance condition fails (inactive).
+     * @return list of inactive sanctions (empty if none)
+     */
+    public List<String> getIfInactiveSanctions() {
+        return ifInactiveSanctions;
+    }
+
     @Override
     public String toString() {
         StringBuilder out = new StringBuilder();
@@ -145,6 +191,9 @@ public class NormInfo {
         activationCondition.ifPresent(c -> out.append(" when: ").append(c));
         timeDeadline.ifPresent(d -> out.append(" time deadline: ").append(d));
         stateDeadline.ifPresent(d -> out.append(" state deadline: ").append(d));
+        if (!ifFulfilledSanctions.isEmpty()) out.append(" if fulfilled: ").append(ifFulfilledSanctions);
+        if (!ifUnfulfilledSanctions.isEmpty()) out.append(" if unfulfilled: ").append(ifUnfulfilledSanctions);
+        if (!ifInactiveSanctions.isEmpty()) out.append(" if inactive: ").append(ifInactiveSanctions);
         return out.toString();
     }
 }

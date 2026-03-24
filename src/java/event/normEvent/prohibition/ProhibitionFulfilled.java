@@ -21,6 +21,7 @@ public class ProhibitionFulfilled extends NormEvent {
     public String logEvent() {
         return "Prohibition " + normInfo.getNormId() + " fulfilled — agent " + normInfo.getAgent() + " did not perform: " + normInfo.getAim()
                 + normInfo.getTimeDeadline().map(d -> " — before time deadline: " + d).orElse("")
-                + normInfo.getStateDeadline().map(d -> " — before state deadline: " + d).orElse("");
+                + normInfo.getStateDeadline().map(d -> " — before state deadline: " + d).orElse("")
+                + (normInfo.getIfFulfilledSanctions().isEmpty() ? "" : " — sanctions: " + normInfo.getIfFulfilledSanctions());
     }
 }
