@@ -9,7 +9,9 @@ import event.goalEvent.GoalRemoved;
 import event.goalEvent.GoalSuspended;
 import event.goalEvent.PlanSelected;
 import event.intentionEvent.*;
-import event.normEvent.SanctionApplied;
+import event.eventInfo.SanctionInfo;
+import event.normEvent.SanctionCreated;
+import event.normEvent.SanctionRuleApplicable;
 import event.normEvent.obligation.ObligationActivated;
 import event.normEvent.obligation.ObligationFulfilled;
 import event.normEvent.obligation.ObligationInactive;
@@ -130,13 +132,14 @@ public class NormativeLogAg extends NormativeAg implements GoalListener, Circums
             Literal beliefBaseLiteral = getBB().contains(trigger.getLiteral());
 
             switch (trigger.getOperator()) {
-                case add -> {
+                  case add -> {
+                  
                     Literal src = trigger.getLiteral().getAnnot("source");
                     if (src != null && src.getTerms().stream().anyMatch(s -> s.toString().equals("percept"))) {
                         eventLogger.publishEvent(agentName, new NewPercept(trigger));
                     }
                     if (beliefBaseLiteral == null) {
-                        eventLogger.publishEvent(agentName, new NewArtifactSignal(trigger)); // signal message from artifact
+                        eventLogger.publishEvent(agentName, new NewArtifactSignal(trigger));
                     } else if (beliefBaseLiteral.getSources().size() == 1) {
                         eventLogger.publishEvent(agentName, new BeliefAdded(trigger));
                     } else {
@@ -225,6 +228,7 @@ public class NormativeLogAg extends NormativeAg implements GoalListener, Circums
         } else if (o.isProhibition()) {
             eventLogger.publishEvent(agentName, new ProhibitionFulfilled(o));
         }
+        logSanctionRules(o, NPLInterpreter.EventType.fulfilled);
     }
 
     @Override
@@ -234,6 +238,7 @@ public class NormativeLogAg extends NormativeAg implements GoalListener, Circums
         } else if (o.isProhibition()) {
             eventLogger.publishEvent(agentName, new ProhibitionUnfulfilled(o));
         }
+        logSanctionRules(o, NPLInterpreter.EventType.unfulfilled);
     }
 
     @Override
@@ -245,10 +250,38 @@ public class NormativeLogAg extends NormativeAg implements GoalListener, Circums
         } else if (o.isPermission()) {
             eventLogger.publishEvent(agentName, new PermissionInactive(o));
         }
+        logSanctionRules(o, NPLInterpreter.EventType.inactive);
     }
 
-   @Override
+    /**
+     * For each sanction rule reference on the norm, logs SanctionRuleApplicable.
+     * Then checks if NPL added the sanction belief to BB if yes, logs SanctionCreated.
+     */
+    private void logSanctionRules(NormInstance o, NPLInterpreter.EventType eventType) {
+        try {
+            List<Literal> sanctionRefs = switch (eventType) {
+                case unfulfilled -> o.getNorm().ifUnfulfilledSanction();
+                case fulfilled   -> o.getNorm().ifFulfilledSanction();
+                case inactive    -> o.getNorm().ifInactiveSanction();
+                default          -> null;
+            };
+            if (sanctionRefs == null) return;
+
+            for (Literal sr : sanctionRefs) {
+                SanctionInfo info = new SanctionInfo(o.getNorm().getId(), eventType, sr, interpreter);
+                eventLogger.publishEvent(agentName, new SanctionRuleApplicable(info));
+
+                Literal consequence = info.getConsequenceLiteral();
+                if (consequence != null && getBB().contains(consequence) != null) {
+                    eventLogger.publishEvent(agentName, new SanctionCreated(info));
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    @Override
     public void sanction(String normId, NPLInterpreter.EventType event, Literal sanction) {
-        this.eventLogger.publishEvent(agentName, new SanctionApplied(normId, event, sanction));
-   }
+    }
 }
