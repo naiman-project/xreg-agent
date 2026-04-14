@@ -17,7 +17,7 @@ public class GoalRemoved extends GoalEvent{
      * @param result the result of the goal: dropped/achieved/failed
      */
     public GoalRemoved(Trigger goal, GoalStates result, Intention intention) {
-        super(goal, GoalStates.finished, intention);
+        super(goal, result != null ? result : GoalStates.finished, intention);       
         this.result = result;
     }
 
