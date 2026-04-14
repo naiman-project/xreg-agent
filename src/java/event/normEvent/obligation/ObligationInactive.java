@@ -19,10 +19,10 @@ public class ObligationInactive extends NormEvent {
 
     @Override
     public String logEvent() {
-        return "Obligation " + normInfo.getNormId() + " inactive — maintenance condition no longer holds for agent " + normInfo.getAgent()
-                + normInfo.getMaintenanceCondition().map(c -> " — condition was: " + c).orElse("")
-                + normInfo.getTimeDeadline().map(d -> " — time deadline: " + d).orElse("")
-                + normInfo.getStateDeadline().map(d -> " — state deadline: " + d).orElse("")
-                + (normInfo.getIfInactiveSanctions().isEmpty() ? "" : " — sanctions: " + normInfo.getIfInactiveSanctions());
+        return "Obligation " + normInfo.getNormId() + " inactive maintenance condition no longer holds for agent " + normInfo.getAgent()
+                + normInfo.getMaintenanceCondition().map(c -> " condition was: " + c).orElse("")
+                + normInfo.getTimeDeadline().map(d -> " time deadline: " + d).orElse("")
+                + normInfo.getStateDeadline().map(d -> " state deadline: " + d).orElse("")
+                + (normInfo.getIfInactiveSanctions().isEmpty() ? "" : " sanctions: " + normInfo.getIfInactiveSanctions());
     }
 }

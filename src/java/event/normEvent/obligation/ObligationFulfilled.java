@@ -19,9 +19,9 @@ public class ObligationFulfilled extends NormEvent {
 
     @Override
     public String logEvent() {
-        return "Obligation " + normInfo.getNormId() + " fulfilled — agent " + normInfo.getAgent() + " achieved: " + normInfo.getAim()
-                + normInfo.getTimeDeadline().map(d -> " — before time deadline: " + d).orElse("")
-                + normInfo.getStateDeadline().map(d -> " — before state deadline: " + d).orElse("")
-                + (normInfo.getIfFulfilledSanctions().isEmpty() ? "" : " — sanctions: " + normInfo.getIfFulfilledSanctions());
+        return "Obligation " + normInfo.getNormId() + " fulfilled agent " + normInfo.getAgent() + " achieved: " + normInfo.getAim()
+                + normInfo.getTimeDeadline().map(d -> " before time deadline: " + d).orElse("")
+                + normInfo.getStateDeadline().map(d -> " before state deadline: " + d).orElse("")
+                + (normInfo.getIfFulfilledSanctions().isEmpty() ? "" : " sanctions: " + normInfo.getIfFulfilledSanctions());
     }
 }

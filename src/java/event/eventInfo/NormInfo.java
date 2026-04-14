@@ -40,7 +40,7 @@ public class NormInfo {
                 ? Optional.of(norm.getMaintenanceCondition().toString())
                 : Optional.empty();
 
-        // activation condition comes directly from INorm.getCondition() — no string parsing needed
+        // activation condition comes directly from INorm.getCondition() no string parsing needed
         LogicalFormula condition = norm.getNorm() != null ? norm.getNorm().getCondition() : null;
         this.activationCondition = condition != null
                 ? Optional.of(condition.toString())
@@ -51,7 +51,7 @@ public class NormInfo {
                 ? Optional.of(String.valueOf(norm.getTimeDeadline()))
                 : Optional.empty();
 
-        // state-based deadline — a belief/condition that ends the norm
+        // state-based deadline a belief/condition that ends the norm
         this.stateDeadline = norm.getStateDeadline() != null
                 ? Optional.of(norm.getStateDeadline().toString())
                 : Optional.empty();
@@ -133,7 +133,7 @@ public class NormInfo {
 
     /**
      * Retrieves the activation condition of the norm, if present.
-     * Comes directly from INorm.getCondition() — no string parsing needed.
+     * Comes directly from INorm.getCondition() no string parsing needed.
      * @return an optional of the activation condition
      */
     public Optional<String> getActivationCondition() {

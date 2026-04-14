@@ -19,9 +19,9 @@ public class ObligationActivated extends NormEvent {
 
     @Override
     public String logEvent() {
-        return "Obligation " + normInfo.getNormId() + " activated — agent " + normInfo.getAgent() + " must achieve: " + normInfo.getAim()
-                + normInfo.getActivationCondition().map(c -> " — when: " + c).orElse("")
-                + normInfo.getTimeDeadline().map(d -> " — time deadline: " + d).orElse("")
-                + normInfo.getStateDeadline().map(d -> " — state deadline: " + d).orElse("");
+        return "Obligation " + normInfo.getNormId() + " activated agent " + normInfo.getAgent() + " must achieve: " + normInfo.getAim()
+                + normInfo.getActivationCondition().map(c -> " when: " + c).orElse("")
+                + normInfo.getTimeDeadline().map(d -> " time deadline: " + d).orElse("")
+                + normInfo.getStateDeadline().map(d -> " state deadline: " + d).orElse("");
     }
 }
