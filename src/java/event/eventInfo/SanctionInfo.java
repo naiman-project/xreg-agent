@@ -7,6 +7,7 @@ import npl.NPLInterpreter;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Logger;
 
 /**
  * Captures sanction-related data shared between {@link event.normEvent.SanctionRuleApplicable}
@@ -17,6 +18,8 @@ import java.util.Optional;
  * (when given the rule reference from the norm definition).
  */
 public class SanctionInfo {
+
+    private static final Logger logger = Logger.getLogger(SanctionInfo.class.getName());
 
     private final String normId;
     private final String eventType;
@@ -67,11 +70,20 @@ public class SanctionInfo {
                             && rule.getConsequence().getTerm(1).toString().equals(sanction.getTerm(1).toString()))
                     .findFirst();
         } catch (Exception e) {
+            logger.warning("[SanctionInfo] findMatchingRule threw: " + e);
             return Optional.empty();
         }
     }
 
-    /** Matches by trigger name (rule reference). */
+    /**
+     * Matches by trigger name (rule reference).
+     *
+     * <p>Compares by functor only (ignoring annotations and terms) because the
+     * {@code Literal} returned by {@code ifUnfulfilledSanction()} may carry
+     * Jason source annotations (e.g. {@code s_penalty[source(self)]}) that are
+     * absent from {@code rule.getTrigger()}, causing a full {@code toString()}
+     * equality check to fail.
+     */
     @SuppressWarnings("unchecked")
     private static Optional<ISanctionRule> findMatchingRuleByTrigger(Literal sanction, NPLInterpreter interpreter) {
         if (sanction == null || interpreter == null) return Optional.empty();
@@ -79,12 +91,26 @@ public class SanctionInfo {
             Field field = NPLInterpreter.class.getDeclaredField("sanctionRules");
             field.setAccessible(true);
             List<ISanctionRule> rules = (List<ISanctionRule>) field.get(interpreter);
-            if (rules == null) return Optional.empty();
+            if (rules == null) {
+                logger.warning("[SanctionInfo] sanctionRules list is null in interpreter");
+                return Optional.empty();
+            }
+            String sanctionFunctor = sanction.getFunctor();
+            logger.info("[SanctionInfo] matching by trigger - sanction functor: '" + sanctionFunctor
+                    + "'  sanction.toString(): '" + sanction + "'  rules count: " + rules.size());
+            for (ISanctionRule rule : rules) {
+                String triggerFunctor = rule.getTrigger() != null ? rule.getTrigger().getFunctor() : "<null>";
+                String triggerStr     = rule.getTrigger() != null ? rule.getTrigger().toString() : "<null>";
+                boolean matched = rule.getTrigger() != null && triggerFunctor.equals(sanctionFunctor);
+                logger.info("[SanctionInfo]   rule trigger functor: '" + triggerFunctor
+                        + "'  trigger.toString(): '" + triggerStr + "'  -> matched=" + matched);
+            }
             return rules.stream()
                     .filter(rule -> rule.getTrigger() != null
-                            && rule.getTrigger().toString().equals(sanction.toString()))
+                            && rule.getTrigger().getFunctor().equals(sanctionFunctor))
                     .findFirst();
         } catch (Exception e) {
+            logger.warning("[SanctionInfo] findMatchingRuleByTrigger threw: " + e);
             return Optional.empty();
         }
     }
