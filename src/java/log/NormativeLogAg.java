@@ -12,13 +12,13 @@ import event.intentionEvent.*;
 import event.eventInfo.SanctionInfo;
 import event.normEvent.SanctionCreated;
 import event.normEvent.SanctionRuleApplicable;
-import event.normEvent.obligation.ObligationActivated;
+import event.normEvent.obligation.ObligationActive;
 import event.normEvent.obligation.ObligationFulfilled;
 import event.normEvent.obligation.ObligationInactive;
 import event.normEvent.obligation.ObligationUnfulfilled;
-import event.normEvent.permission.PermissionActivated;
+import event.normEvent.permission.PermissionActive;
 import event.normEvent.permission.PermissionInactive;
-import event.normEvent.prohibition.ProhibitionActivated;
+import event.normEvent.prohibition.ProhibitionActive;
 import event.normEvent.prohibition.ProhibitionFulfilled;
 import event.normEvent.prohibition.ProhibitionInactive;
 import event.normEvent.prohibition.ProhibitionUnfulfilled;
@@ -213,11 +213,11 @@ public class NormativeLogAg extends NormativeAg implements GoalListener, Circums
     @Override
     public void created(NormInstance o) {
         if (o.isObligation()) {
-            eventLogger.publishEvent(agentName, new ObligationActivated(o));
+            eventLogger.publishEvent(agentName, new ObligationActive(o));
         } else if (o.isProhibition()) {
-            eventLogger.publishEvent(agentName, new ProhibitionActivated(o));
+            eventLogger.publishEvent(agentName, new ProhibitionActive(o));
         } else if (o.isPermission()) {
-            eventLogger.publishEvent(agentName, new PermissionActivated(o));
+            eventLogger.publishEvent(agentName, new PermissionActive(o));
         }
     }
 
