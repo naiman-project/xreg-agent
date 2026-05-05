@@ -55,12 +55,12 @@ has_authority.
     .print("[MANAGER] Low stock on: ", Item, " | Current: ", CurrentStock).
 
 +!replenish_stock(Item) : active(permission(warehouse_manager, n_manager_can_replenish, manage_stock, _)) <-
-    .print("[MANAGER] Permission confirmed replenishing ", Item, "...");
+    .print("[MANAGER] Permission confirmed — replenishing ", Item, "...");
     add_stock(Item, 100)[artifact_id(AId)];
     .print("[MANAGER] Replenishment complete for: ", Item).
 
 +!replenish_stock(Item) <-
-    .print("[MANAGER] No permission to replenish ", Item, " aborting").
+    .print("[MANAGER] No permission to replenish ", Item, " — aborting").
 
 +order_shipped(OrderId) <-
     .print("[MANAGER] Confirmed shipment: ", OrderId).
@@ -71,22 +71,19 @@ has_authority.
 // Norm handlers
 
 -!replenish_stock(Item) <-
-    .print("[MANAGER] PROHIBITION replenish_stock blocked for: ", Item).
+    .print("[MANAGER] PROHIBITION — replenish_stock blocked for: ", Item).
 
 +active(obligation(Ag, Norm, What, Deadline)) : .my_name(Ag) <-
-    .print("[MANAGER] OBLIGATION from norm ", Norm, " must achieve: ", What, " by ", Deadline);
+    .print("[MANAGER] OBLIGATION from norm ", Norm, " — must achieve: ", What, " by ", Deadline);
     !What.
 
 +active(permission(Ag, Norm, What, Deadline)) : .my_name(Ag) <-
-    .print("[MANAGER] PERMISSION granted by norm ", Norm, " allowed to: ", What).
+    .print("[MANAGER] PERMISSION granted by norm ", Norm, " — allowed to: ", What).
 
 +!halt_operations <-
-    .print("[MANAGER] SANCTION halt_operations triggered! Stopping all new orders.");
+    .print("[MANAGER] SANCTION — halt_operations triggered! Stopping all new orders.");
     -has_authority;
     +warehouse_halted.
-
-+sanction(Ag, permission_punish) : .my_name(Ag) <-
-    .print("[", Ag, "] SANCTION permission_punish (permission test)").
 
 { include("$jacamoJar/templates/common-cartago.asl") }
 { include("$jacamoJar/templates/common-moise.asl") }

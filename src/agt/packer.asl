@@ -9,13 +9,7 @@ current_task("").
     .print("[PACKER] Starting up...");
     +packer_status(ready);
     -packer_status(idle);
-    .wait(3000);
-    !forbidden_done;
     !wait_for_work.
-
-+!forbidden_done <-
-    .print("[PACKER] Doing forbidden action...");
-    +forbidden_done.
 
 +!wait_for_work <-
     .print("[PACKER] Ready to pack orders...").
@@ -63,27 +57,10 @@ current_task("").
 // Norm handlers
 
 +active(obligation(Ag, Norm, What, Deadline)) : .my_name(Ag) <-
-    .print("[PACKER] OBLIGATION from norm ", Norm, " must achieve: ", What, " by ", Deadline).
+    .print("[PACKER] OBLIGATION from norm ", Norm, " — must achieve: ", What, " by ", Deadline).
 
 +active(permission(Ag, Norm, What, Deadline)) : .my_name(Ag) <-
-    .print("[PACKER] PERMISSION granted by norm ", Norm, " allowed to: ", What).
-
-+!halt_operations <-
-    .print("[PACKER] SANCTION halt_operations triggered!").
-
-+!warned <-
-    .print("[PACKER] SANCTION warned triggered!").
-+sanction(Ag, perm_punish) : .my_name(Ag) <-
-    .print("[", Ag, "] SANCTION perm_punish (permission test)").
-
-+sanction(Ag, punished) : .my_name(Ag) <-
-    .print("[", Ag, "] SANCTION — punished").
-
-+sanction(Ag, punished2) : .my_name(Ag) <-
-    .print("[", Ag, "] SANCTION — punished2").
-
-+sanction(Ag, proh_punished) : .my_name(Ag) <-
-    .print("[", Ag, "] SANCTION — proh_punished").
+    .print("[PACKER] PERMISSION granted by norm ", Norm, " — allowed to: ", What).
 
 { include("$jacamoJar/templates/common-cartago.asl") }
 { include("$jacamoJar/templates/common-moise.asl") }

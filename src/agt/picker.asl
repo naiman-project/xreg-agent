@@ -25,13 +25,6 @@ current_order("").
     -picker_status(ready);
     +picker_status(picking);
     !parse_and_pick_items(Items, OrderId).
-+!pack_order(OrderId, Items) <-
-    .print("[PICKER] Received order to pack: ", OrderId);
-    +current_order(OrderId);
-    -picker_status(idle);
-    +picker_status(packing);
-    !do_packing(OrderId).
-
 
 +!parse_and_pick_items(Items, OrderId) <-
     .print("[PICKER] Starting to pick items from inventory...");
@@ -52,47 +45,17 @@ current_order("").
     -picker_status(picking);
     +picker_status(idle).
 
-// Fulfillment test plan — adds the belief so NPL sees the aim as achieved
-+!report_ready <-
-    .print("[PICKER] Reporting ready...");
-    +report_ready;
-    .print("[PICKER] report_ready belief added — obligation should be fulfilled!").
-
 // Norm handlers
 
 -!pick_order(OrderId, Items) <-
-    .print("[PICKER] PROHIBITION n_no_pick_zero_stock blocked pick_order for: ", OrderId).
-
-+!halt_operations <-
-    .print("[PICKER] SANCTION halt_operations triggered!").
+    .print("[PICKER] PROHIBITION — n_no_pick_zero_stock blocked pick_order for: ", OrderId).
 
 +active(obligation(Ag, Norm, What, Deadline)) : .my_name(Ag) <-
-    .print("[PICKER] OBLIGATION from norm ", Norm, " must achieve: ", What, " by ", Deadline);
+    .print("[PICKER] OBLIGATION from norm ", Norm, " — must achieve: ", What, " by ", Deadline);
     !What.
 
 +active(permission(Ag, Norm, What, Deadline)) : .my_name(Ag) <-
-    .print("[PICKER] PERMISSION granted by norm ", Norm, " allowed to: ", What).
-// verify_stock plan — precondition stock_verified will NEVER be true → plan fails
-+!verify_stock : stock_verified <-
-    .print("[PICKER] Stock verified!").
-
--!verify_stock <-
-    .print("[PICKER] Failed to verify stock!").
-
-+sanction(Ag, verify_penalty) : .my_name(Ag) <-
-    .print("[", Ag, "] SANCTION — verify_penalty").
-
-+sanction(Ag, nothing_penalty) : .my_name(Ag) <-
-    .print("[", Ag, "] SANCTION — nothing_penalty").
-
-+sanction(Ag, rewarded) : .my_name(Ag) <-
-    .print("[", Ag, "] SANCTION — rewarded").
-    
-+sanction(Ag, punished) : .my_name(Ag) <-
-    .print("[", Ag, "] SANCTION — punished").
-
-+sanction(Ag, punished2) : .my_name(Ag) <-
-    .print("[", Ag, "] SANCTION — punished2").
+    .print("[PICKER] PERMISSION granted by norm ", Norm, " — allowed to: ", What).
 
 { include("$jacamoJar/templates/common-cartago.asl") }
 { include("$jacamoJar/templates/common-moise.asl") }

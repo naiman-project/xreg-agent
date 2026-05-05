@@ -1,35 +1,23 @@
 scope main {
-// ===== PROHIBITION =====
 
-    // Fulfilled: picker must not steal_items (picker never does, deadline expires)
-    norm n_proh_fulfill
-    : true
-    -> prohibition(picker, n_proh_fulfill, steal_items, `15 seconds`)
-    if fulfilled: s_reward.
+    // STATE 1: PROHIBITION — picker cannot pick when stock is at zero
+    norm n_no_pick_zero_stock
+    : stock_book(0)
+    -> prohibition(picker, n_no_pick_zero_stock, pick_order(X, Y), `60 seconds`).
 
-    // Unfulfilled: packer must not become ready (but packer adds packer_status(ready) on startup)
-    norm n_proh_unfulfill
-    : true
-    -> prohibition(packer, n_proh_unfulfill, forbidden_done, `60 seconds`)
-    if unfulfilled: s_punish_proh.
+    // STATE 2: OBLIGATION — manager must replenish stock when it hits zero
+    // if unfulfilled (deadline passes), sanction s_halt_operations fires
+    norm n_must_replenish
+    : stock_book(0)
+    -> obligation(warehouse_manager, n_must_replenish, replenish_stock("book"), `120 seconds`)
+    if unfulfilled: s_halt_operations .
 
-    // Inactive: activates on packer_status(idle), deactivates when packer switches to ready
-    norm n_proh_inactive
-    : packer_status(idle)
-    -> prohibition(packer, n_proh_inactive, steal_items, `60 seconds`).
+    // SANCTION: halt warehouse operations when manager fails to replenish in time
+    sanction-rule s_halt_operations : .my_name(U)
+        -> sanction(U, halt_operations) .
 
-
-    // ===== SANCTION RULES =====
-
-    sanction-rule s_reward : true
-    -> sanction(U, rewarded).
-
-    sanction-rule s_punish : true
-    -> sanction(U, punished).
-
-    sanction-rule s_punish2 : true
-    -> sanction(U, punished2).
-
-    sanction-rule s_punish_proh : true
-    -> sanction(U, proh_punished).
+    // STATE 3: PERMISSION — manager is permitted to manage stock
+    norm n_manager_can_replenish
+    : has_authority
+    -> permission(warehouse_manager, n_manager_can_replenish, manage_stock, `600 seconds`).
 }
