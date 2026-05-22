@@ -7,6 +7,7 @@ import event.beliefEvent.BeliefRemoved;
 import event.goalEvent.GoalCreated;
 import event.goalEvent.GoalRemoved;
 import event.goalEvent.GoalSuspended;
+import event.goalEvent.GoalResumed;
 import event.goalEvent.PlanSelected;
 import event.intentionEvent.*;
 import event.eventInfo.SanctionInfo;
@@ -14,13 +15,13 @@ import event.normEvent.SanctionCreated;
 import event.normEvent.SanctionRuleApplicable;
 import event.normEvent.obligation.ObligationActivated;
 import event.normEvent.obligation.ObligationFulfilled;
-import event.normEvent.obligation.ObligationInactive;
+import event.normEvent.obligation.ObligationInactivated;
 import event.normEvent.obligation.ObligationUnfulfilled;
 import event.normEvent.permission.PermissionActivated;
-import event.normEvent.permission.PermissionInactive;
+import event.normEvent.permission.PermissionInactivated;
 import event.normEvent.prohibition.ProhibitionActivated;
 import event.normEvent.prohibition.ProhibitionFulfilled;
-import event.normEvent.prohibition.ProhibitionInactive;
+import event.normEvent.prohibition.ProhibitionInactivated;
 import event.normEvent.prohibition.ProhibitionUnfulfilled;
 import event.perceptEvent.NewPercept;
 import event.planEvent.PlanAdded;
@@ -117,7 +118,10 @@ public class NormativeLogAg extends NormativeAg implements GoalListener, Circums
     public void goalSuspended(Trigger goal, Term reason) {
         this.eventLogger.publishEvent(agentName, new GoalSuspended(goal, getTS().getC().getSelectedIntention(), reason));
     }
-
+   @Override
+    public void goalResumed(Trigger goal, Term reason) {
+        this.eventLogger.publishEvent(agentName, new GoalResumed(goal, getTS().getC().getSelectedIntention(), reason));
+    }
     @Override
     public void goalExecuting(Trigger goal, Term reason) {
         this.eventLogger.publishEvent(agentName, new PlanSelected(goal, getTS().getC().getSelectedIntention(), reason));
@@ -244,11 +248,11 @@ public class NormativeLogAg extends NormativeAg implements GoalListener, Circums
     @Override
     public void inactive(NormInstance o) {
         if (o.isObligation()) {
-            eventLogger.publishEvent(agentName, new ObligationInactive(o));
+            eventLogger.publishEvent(agentName, new ObligationInactivated(o));
         } else if (o.isProhibition()) {
-            eventLogger.publishEvent(agentName, new ProhibitionInactive(o));
+            eventLogger.publishEvent(agentName, new ProhibitionInactivated(o));
         } else if (o.isPermission()) {
-            eventLogger.publishEvent(agentName, new PermissionInactive(o));
+            eventLogger.publishEvent(agentName, new PermissionInactivated(o));
         }
         logSanctionRules(o, NPLInterpreter.EventType.inactive);
     }
