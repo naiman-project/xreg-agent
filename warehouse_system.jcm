@@ -1,7 +1,4 @@
 // Warehouse Management System
-// Each agent loads ONLY its own norms file.
-// This is the correct architectural solution: no agent processes norms
-// that target another agent, so there is no cross-agent unfulfilled noise.
 
 mas warehouse_system {
 

@@ -259,7 +259,7 @@ public class NormativeLogAg extends NormativeAg implements GoalListener, Circums
 
     /**
      * For each sanction rule reference on the norm, logs SanctionRuleApplicable.
-     * Then checks if NPL added the sanction belief to BB if yes, logs SanctionCreated.
+     
      */
     private void logSanctionRules(NormInstance o, NPLInterpreter.EventType eventType) {
         try {
