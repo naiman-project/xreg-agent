@@ -1,0 +1,28 @@
+/*
+ * n_picker_must_pick     OBLIGATION  : picking_assigned(true)  → fulfilled
+ * n_no_pick_inspection   PROHIBITION : safety_inspection(true) → GoalSuspended/Resumed → inactivated
+ * n_no_damaged_forklift  PROHIBITION : forklift_damaged(true)  → UNFULFILLED (violation) + sanction
+ */
+
+scope main {
+
+    norm n_picker_must_pick
+    : picking_assigned(true)
+    -> obligation(picker, n_picker_must_pick, deliver_to_packing_station("ORDER-001","book:3,pen:2"), `120 seconds`).
+
+    norm n_no_pick_inspection
+    : safety_inspection(true)
+    -> prohibition(picker, n_no_pick_inspection, deliver_to_packing_station("ORDER-001","book:3,pen:2"), `600 seconds`).
+
+    // Picker uses the damaged forklift anyway → use_forklift("ORDER-001") becomes a belief
+    // → NPL detects the forbidden aim is true → ProhibitionUnfulfilled → sanction
+    norm n_no_damaged_forklift
+    : forklift_damaged(true)
+    -> prohibition(picker, n_no_damaged_forklift, use_forklift("ORDER-001"), `120 seconds`)
+    if unfulfilled: s_equipment_penalty.
+
+    sanction-rule s_equipment_penalty
+    : true
+    -> sanction(U, equipment_misuse_penalty).
+
+}

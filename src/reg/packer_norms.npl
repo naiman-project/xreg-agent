@@ -1,0 +1,17 @@
+/*
+ *
+ * n_packer_must_verify  OBLIGATION : items_at_station(true) → fulfilled
+ * n_packer_must_pack    OBLIGATION : items_verified(true)   → fulfilled
+ */
+
+scope main {
+
+    norm n_packer_must_verify
+    : items_at_station(true)
+    -> obligation(packer, n_packer_must_verify, verify_received_items("ORDER-001","book:3,pen:2"), `30 seconds`).
+
+    norm n_packer_must_pack
+    : items_verified(true)
+    -> obligation(packer, n_packer_must_pack, package_and_prepare("ORDER-001"), `60 seconds`).
+
+}

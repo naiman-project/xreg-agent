@@ -1,89 +1,50 @@
+audit_required(true).    // activates n_manager_audit at startup (6s deadline)
 
-!manage_warehouse.
-has_authority.
-+!manage_warehouse <-
-    !create_order_1;
-    !create_order_2;
-    !create_order_3;
-    !create_order_4;
-    !monitor_operations.
+!manager_start.
 
-+!create_order_1 <-
-    !create_order("ORDER-001", "book:200,pen:5").
++!manager_start <-
+    .print("[MANAGER] Online. Compliance audit due (6s deadline — will be missed).").
 
-+!create_order_2 <-
-    !create_order("ORDER-002", "pen:6,paper:5").
++payment_received(true) <-
+    .print("[MANAGER] Payment received — n_verify_inventory active.");
+    !verify_and_assign("ORDER-001","book:3,pen:2").
 
-+!create_order_3 <-
-    !create_order("ORDER-003", "book:7,pen:3,paper:5").
++!verify_and_assign(OrderId, Items) <-
+    .print("[MANAGER] Verifying inventory for ", OrderId);
+    .wait(800);
+    check_inventory(OrderId, Items)[artifact_id(B)];
+    .print("[MANAGER] Forklift flagged DAMAGED.");
+    flag_forklift_damaged[artifact_id(B)];
+    assign_picking(OrderId, Items)[artifact_id(B)];
+    +verify_and_assign("ORDER-001","book:3,pen:2");   // aim belief → n_verify_inventory fulfilled
+    .print("[MANAGER] Picking assigned — n_verify_inventory fulfilled.");
+    .wait(2500);
+    .print("[MANAGER] Starting safety inspection.");
+    start_inspection[artifact_id(B)];
+    .wait(3000);
+    .print("[MANAGER] Ending safety inspection.");
+    end_inspection[artifact_id(B)].
+-!verify_and_assign(OrderId, Items) <-
+    .print("[MANAGER] verify_and_assign failed.").
 
-+!create_order_4 <-
-    !create_order("ORDER-004", "book:43").
++shipment_ready(true) <-
+    .print("[MANAGER] Shipment ready — n_no_ship_unverified active (complying).");
+    .wait(1500);
+    quality_check_done[artifact_id(B)];
+    ship_order("ORDER-001")[artifact_id(B)].
 
-+!create_order(OrderId, Items) <-
-    check_order_feasibility(Items, Feasible)[artifact_id(AId)];
-    !submit_if_feasible(OrderId, Items, Feasible).
++order_shipped(true) <-
+    .print("[MANAGER] Order shipped — n_notify_customer active.");
+    !notify_customer("ORDER-001").
 
-+!submit_if_feasible(OrderId, Items, true) <-
-    create_order(OrderId, Items)[artifact_id(AId)].
++!notify_customer(OrderId) <-
+    update_shipment_status(OrderId, "shipped")[artifact_id(B)];
+    +notify_customer("ORDER-001");     // aim belief → n_notify_customer fulfilled
+    .print("[MANAGER] Customer notified — n_notify_customer fulfilled.").
+-!notify_customer(OrderId) <- .print("[MANAGER] notify_customer failed.").
 
-+!submit_if_feasible(OrderId, Items, false) <-
-    .print("[MANAGER] ORDER REJECTED - out of stock for: ", OrderId, " (", Items, ")").
-
-+!monitor_operations <-
-    !check_pending_orders;
-    !monitor_stock_levels.
-
-+!check_pending_orders <-
-    .print("[MANAGER] Waiting for orders to be processed...").
-
-+!monitor_stock_levels <-
-    !check_book_stock;
-    !check_pen_stock;
-    !check_paper_stock.
-
-+!check_book_stock <-
-    check_critical("book")[artifact_id(AId)].
-
-+!check_pen_stock <-
-    check_critical("pen")[artifact_id(AId)].
-
-+!check_paper_stock <-
-    check_critical("paper")[artifact_id(AId)].
-
-+low_stock_alert(Item, CurrentStock) <-
-    .print("[MANAGER] Low stock on: ", Item, " | Current: ", CurrentStock).
-
-+!replenish_stock(Item) : active(permission(warehouse_manager, n_manager_can_replenish, manage_stock, _)) <-
-    .print("[MANAGER] Permission confirmed — replenishing ", Item, "...");
-    add_stock(Item, 100)[artifact_id(AId)];
-    .print("[MANAGER] Replenishment complete for: ", Item).
-
-+!replenish_stock(Item) <-
-    .print("[MANAGER] No permission to replenish ", Item, " — aborting").
-
-+order_shipped(OrderId) <-
-    .print("[MANAGER] Confirmed shipment: ", OrderId).
-
-+new_order_created(OrderId, Items) <-
-    .print("[MANAGER] New order received: ", OrderId).
-
-// Norm handlers
-
--!replenish_stock(Item) <-
-    .print("[MANAGER] PROHIBITION — replenish_stock blocked for: ", Item).
-
-+active(obligation(Ag, Norm, What, Deadline)) : .my_name(Ag) <-
-    .print("[MANAGER] OBLIGATION from norm ", Norm, " — must achieve: ", What, " by ", Deadline);
-    !What.
-
-+active(permission(Ag, Norm, What, Deadline)) : .my_name(Ag) <-
-    .print("[MANAGER] PERMISSION granted by norm ", Norm, " — allowed to: ", What).
-
-+!halt_operations <-
-    .print("[MANAGER] SANCTION — halt_operations triggered! Stopping all new orders.");
-    -has_authority;
-    +warehouse_halted.
++sanction(_, audit_violation_penalty) <-
+    .print("[MANAGER] *** SANCTION: audit_violation_penalty ***").
 
 { include("$jacamoJar/templates/common-cartago.asl") }
 { include("$jacamoJar/templates/common-moise.asl") }

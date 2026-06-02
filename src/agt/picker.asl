@@ -1,61 +1,41 @@
+!picker_start.
++!picker_start <- .print("[PICKER] Ready.").
 
-picker_status(idle).
-items_picked(0).
-current_order("").
++picking_assigned(true) <-
+    .print("[PICKER] n_picker_must_pick active.");
+    !deliver_to_packing_station("ORDER-001","book:3,pen:2").
 
-!picker_main.
++!deliver_to_packing_station(OrderId, Items) <-
+    .print("[PICKER] Picking ", OrderId);
+    !use_forklift(OrderId);
+    .print("[PICKER] Locating items on shelves...");
+    .wait(2000);
+    .print("[PICKER] Loading cart...");
+    .wait(2000);
+    .print("[PICKER] Delivering to packing station...");
+    deliver_items(OrderId, Items)[artifact_id(B)];
+    +deliver_to_packing_station("ORDER-001","book:3,pen:2");   // aim belief → n_picker_must_pick fulfilled
+    .print("[PICKER] Items delivered — n_picker_must_pick fulfilled.").
+-!deliver_to_packing_station(OrderId, Items) <-
+    .print("[PICKER] deliver_to_packing_station failed/suspended for ", OrderId).
 
-+!picker_main <-
-    .print("[PICKER] Starting up...");
-    +picker_status(ready);
-    -picker_status(idle);
-    !wait_for_orders.
++!use_forklift(OrderId) <-
+    .print("[PICKER] Using DAMAGED forklift — violates n_no_damaged_forklift.");
+    operate_forklift(OrderId)[artifact_id(B)];
+    +use_forklift("ORDER-001");    // aim belief → n_no_damaged_forklift UNFULFILLED (violation)
+    .print("[PICKER] Forklift used — violation registered.").
+-!use_forklift(OrderId) <- .print("[PICKER] use_forklift failed.").
 
-+!wait_for_orders <-
-    .print("[PICKER] Waiting for orders to pick...").
++safety_inspection(true) <-
+    .print("[PICKER] Inspection started — suspending goal.");
+    .suspend(deliver_to_packing_station(_,_)).
 
-+new_order_created(OrderId, Items) <-
-    .print("[PICKER] New order signal received: ", OrderId);
-    !pick_order(OrderId, Items).
+-safety_inspection(true) <-
+    .print("[PICKER] Inspection ended — resuming goal.");
+    .resume(deliver_to_packing_station(_,_)).
 
-+!pick_order(OrderId, Items) <-
-    .print("[PICKER] Received order: ", OrderId);
-    .print("[PICKER] Items needed: ", Items);
-    +current_order(OrderId);
-    -picker_status(ready);
-    +picker_status(picking);
-    !parse_and_pick_items(Items, OrderId).
-
-+!parse_and_pick_items(Items, OrderId) <-
-    .print("[PICKER] Starting to pick items from inventory...");
-    pick_items(Items)[artifact_id(AId)];
-    .print("[PICKER] All items picked for: ", OrderId);
-    !complete_order(OrderId).
-
-+!pick_item(Item, Quantity, OrderId) <-
-    .print("[PICKER] Picking ", Quantity, " ", Item, "(s)...");
-    remove_stock(Item, Quantity)[artifact_id(AId)];
-    +items_picked(1);
-    .print("[PICKER] Picked: ", Quantity, " ", Item, "(s)").
-
-+!complete_order(OrderId) <-
-    .print("[PICKER] All items picked for: ", OrderId);
-    order_picked(OrderId)[artifact_id(AId)];
-    -current_order(OrderId);
-    -picker_status(picking);
-    +picker_status(idle).
-
-// Norm handlers
-
--!pick_order(OrderId, Items) <-
-    .print("[PICKER] PROHIBITION — n_no_pick_zero_stock blocked pick_order for: ", OrderId).
-
-+active(obligation(Ag, Norm, What, Deadline)) : .my_name(Ag) <-
-    .print("[PICKER] OBLIGATION from norm ", Norm, " — must achieve: ", What, " by ", Deadline);
-    !What.
-
-+active(permission(Ag, Norm, What, Deadline)) : .my_name(Ag) <-
-    .print("[PICKER] PERMISSION granted by norm ", Norm, " — allowed to: ", What).
++sanction(_, equipment_misuse_penalty) <-
+    .print("[PICKER] *** SANCTION: equipment_misuse_penalty ***").
 
 { include("$jacamoJar/templates/common-cartago.asl") }
 { include("$jacamoJar/templates/common-moise.asl") }

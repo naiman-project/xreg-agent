@@ -1,66 +1,29 @@
+!packer_start.
++!packer_start <- .print("[PACKER] Ready.").
 
-packer_status(idle).
-orders_packed(0).
-current_task("").
++items_at_station(true) <-
+    .print("[PACKER] Items arrived — n_packer_must_verify active.");
+    !verify_received_items("ORDER-001","book:3,pen:2").
 
-!packer_main.
++!verify_received_items(OrderId, Items) <-
+    .print("[PACKER] Verifying items for ", OrderId);
+    .wait(1000);
+    verify_items(OrderId, Items)[artifact_id(B)];
+    +verify_received_items("ORDER-001","book:3,pen:2");   // aim belief → n_packer_must_verify fulfilled
+    .print("[PACKER] Items verified — n_packer_must_verify fulfilled.").
+-!verify_received_items(OrderId, Items) <- .print("[PACKER] verify_received_items failed.").
 
-+!packer_main <-
-    .print("[PACKER] Starting up...");
-    +packer_status(ready);
-    -packer_status(idle);
-    !wait_for_work.
++items_verified(true) <-
+    .print("[PACKER] n_packer_must_pack active.");
+    !package_and_prepare("ORDER-001").
 
-+!wait_for_work <-
-    .print("[PACKER] Ready to pack orders...").
-
-+order_ready_for_packing(OrderId) <-
-    .print("[PACKER] Order ready to pack: ", OrderId);
-    !pack_order(OrderId).
-
-+!pack_order(OrderId) <-
-    .print("[PACKER] Received order to pack: ", OrderId);
-    +current_task(OrderId);
-    -packer_status(ready);
-    +packer_status(packing);
-    !do_packing(OrderId).
-
-+!do_packing(OrderId) <-
-    .print("[PACKER] Packing order: ", OrderId);
-    !prepare_box;
-    !arrange_items;
-    !seal_box;
-    !generate_label;
-    !ship_order(OrderId).
-
-+!prepare_box <-
-    .print("[PACKER] Preparing box...").
-
-+!arrange_items <-
-    .print("[PACKER] Arranging items inside...").
-
-+!seal_box <-
-    .print("[PACKER] Sealing box...").
-
-+!generate_label <-
-    .print("[PACKER] Generating shipping label...").
-
-+!ship_order(OrderId) <-
-    .print("[PACKER] Order packed and ready to ship!");
-    order_completed(OrderId)[artifact_id(AId)];
-    -current_task(OrderId);
-    -packer_status(packing);
-    +packer_status(idle);
-    +orders_packed(1);
-    .print("[PACKER] Order ", OrderId, " shipped!").
-
-// Norm handlers
-
-+active(obligation(Ag, Norm, What, Deadline)) : .my_name(Ag) <-
-    .print("[PACKER] OBLIGATION from norm ", Norm, " — must achieve: ", What, " by ", Deadline).
-
-+active(permission(Ag, Norm, What, Deadline)) : .my_name(Ag) <-
-    .print("[PACKER] PERMISSION granted by norm ", Norm, " — allowed to: ", What).
++!package_and_prepare(OrderId) <-
+    .print("[PACKER] Packaging ", OrderId);
+    .wait(1500);
+    package_order(OrderId)[artifact_id(B)];
+    +package_and_prepare("ORDER-001");    // aim belief → n_packer_must_pack fulfilled
+    .print("[PACKER] Packaged — n_packer_must_pack fulfilled.").
+-!package_and_prepare(OrderId) <- .print("[PACKER] package_and_prepare failed.").
 
 { include("$jacamoJar/templates/common-cartago.asl") }
 { include("$jacamoJar/templates/common-moise.asl") }

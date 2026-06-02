@@ -1,0 +1,33 @@
+/*
+ 
+ * n_verify_inventory    OBLIGATION  : payment_received(true)  → fulfilled
+ * n_manager_audit       OBLIGATION  : audit_required(true)    → UNFULFILLED + sanction
+ * n_no_ship_unverified  PROHIBITION : shipment_ready(true)    → fulfilled (compliance)
+ * n_notify_customer     OBLIGATION  : order_shipped(true)     → fulfilled
+ */
+
+scope main {
+
+    norm n_verify_inventory
+    : payment_received(true)
+    -> obligation(warehouse_manager, n_verify_inventory, verify_and_assign("ORDER-001","book:3,pen:2"), `30 seconds`).
+
+    // Short deadline — manager is busy with order, audit is missed → UNFULFILLED
+norm n_manager_audit
+    : audit_required(true)
+    -> obligation(warehouse_manager, n_manager_audit, complete_audit, shift_ended(true))
+    if unfulfilled: s_audit_penalty.
+    sanction-rule s_audit_penalty
+    : true
+    -> sanction(warehouse_manager, audit_violation_penalty).
+
+    // Manager never attempts ship_without_check → deadline passes → ProhibitionFulfilled
+    norm n_no_ship_unverified
+    : shipment_ready(true)
+    -> prohibition(warehouse_manager, n_no_ship_unverified, ship_without_check("ORDER-001"), `10 seconds`).
+
+    norm n_notify_customer
+    : order_shipped(true)
+    -> obligation(warehouse_manager, n_notify_customer, notify_customer("ORDER-001"), `30 seconds`).
+
+}

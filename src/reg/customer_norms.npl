@@ -1,0 +1,25 @@
+/*
+ * n_customer_may_browse   PERMISSION  : registered_customer
+ * n_customer_must_pay     OBLIGATION  : order_placed(true)  → fulfilled
+ * n_customer_must_confirm OBLIGATION  : order_placed(true)  → INACTIVATED
+ *   maintenance = order_placed(true) so when finalize_order removes the
+ *   observable property, the maintenance condition is lost → norm inactive.
+ */
+
+scope main {
+
+    norm n_customer_may_browse
+    : registered_customer
+    -> permission(customer, n_customer_may_browse, browse_catalogue, `300 seconds`).
+
+    norm n_customer_must_pay
+    : order_placed(true)
+    -> obligation(customer, n_customer_must_pay, pay_for_order("ORDER-001","book:3,pen:2"), `60 seconds`).
+
+    // maintenance = order_placed(true): when order_placed is removed from
+    // the OrderBoard, the maintenance condition becomes false → INACTIVATED
+    norm n_customer_must_confirm
+    : order_placed(true)
+    -> obligation(customer, order_placed(true), confirm_address("ORDER-001"), `90 seconds`).
+
+}
