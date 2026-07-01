@@ -1,44 +1,12 @@
 package log;
 
-import event.beliefEvent.BeliefAdded;
-import event.beliefEvent.BeliefFromSrcAdded;
-import event.beliefEvent.BeliefFromSrcRemoved;
-import event.beliefEvent.BeliefRemoved;
-import event.goalEvent.GoalCreated;
-import event.goalEvent.GoalRemoved;
-import event.goalEvent.GoalSuspended;
-import event.goalEvent.GoalResumed;
-import event.goalEvent.PlanSelected;
-import event.intentionEvent.*;
-import event.eventInfo.SanctionInfo;
-import event.normEvent.SanctionCreated;
-import event.normEvent.SanctionRuleApplicable;
-import event.normEvent.obligation.ObligationActivated;
-import event.normEvent.obligation.ObligationFulfilled;
-import event.normEvent.obligation.ObligationInactivated;
-import event.normEvent.obligation.ObligationUnfulfilled;
-import event.normEvent.permission.PermissionActivated;
-import event.normEvent.permission.PermissionInactivated;
-import event.normEvent.prohibition.ProhibitionActivated;
-import event.normEvent.prohibition.ProhibitionFulfilled;
-import event.normEvent.prohibition.ProhibitionInactivated;
-import event.normEvent.prohibition.ProhibitionUnfulfilled;
-import event.perceptEvent.NewPercept;
-import event.planEvent.PlanAdded;
-import event.planEvent.PlanRemoved;
 import event.planEvent.SelectPlanEvent;
-import event.signalEvent.NewAgentSignal;
-import event.signalEvent.NewArtifactSignal;
-import event.speechActMessageEvent.NewSpeechActMessage;
-import event.speechActMessageEvent.SelectedMessage;
 import jason.asSemantics.*;
 import jason.asSyntax.Literal;
 import jason.asSyntax.Plan;
 import jason.asSyntax.Term;
 import jason.asSyntax.Trigger;
 import jason.pl.PlanLibraryListener;
-import logger.EventLogger;
-import logger.EventLoggerImpl;
 import npl.NPLInterpreter;
 import npl.NormInstance;
 import npl.NormativeAg;
@@ -48,147 +16,58 @@ import util.NPLMonitor;
 import java.util.List;
 import java.util.Queue;
 
-
 /**
- * This class logs events related to goals, circumstance, and plan library.
+ * Logs events for agents that extend {@link NormativeAg}.
+ *
+ * <p>All logging logic is delegated to {@link AgentLoggingHelper}.
+ * This class only implements the listener interfaces and forwards calls.</p>
  */
-public class NormativeLogAg extends NormativeAg implements GoalListener, CircumstanceListener, PlanLibraryListener, NormativeListener {
+public class NormativeLogAg extends NormativeAg
+        implements GoalListener, CircumstanceListener, PlanLibraryListener, NormativeListener {
 
-    private final EventLogger eventLogger;
-    private String agentName;
-   
+    private AgentLoggingHelper helper;
 
-    /**
-     * Creates a new instance of {@link NormativeLogAg} without a norms file.
-     */
     public NormativeLogAg() {
-        eventLogger = EventLoggerImpl.getLogger();
+        // helper is created in initAg() when the agent name is available
     }
-
-    // from Agent class
 
     @Override
     public void initAg() {
         super.initAg();
+
+        // Create the shared logging helper
+        this.helper = new AgentLoggingHelper(ts.getAgArch().getAgName());
+
+        // NPL Monitor GUI (for debugging norms)
         NPLMonitor gui = new NPLMonitor();
         try {
             gui.add(getTS().getAgArch().getAgName(), interpreter);
-
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
-        this.agentName = ts.getAgArch().getAgName();
-    
 
-        // add listeners
+        // Register all listeners
         getTS().addGoalListener(this);
         getTS().getC().addEventListener(this);
         getPL().addListener(this);
         this.interpreter.addListener(this);
     }
 
+    // ── Agent overrides ───────────────────────────────────────────────
+
     @Override
     public Option selectOption(List<Option> options) throws NoOptionException {
         final SelectPlanEvent event = new SelectPlanEvent(getTS().getC().getSelectedEvent().getTrigger(), options);
         final Option selected = super.selectOption(options);
         event.setSelected(selected);
-        eventLogger.publishEvent(agentName, event);
+        helper.onPlanOptionSelected(event);
         return selected;
     }
-
-    // Goal  Listener Interface 
-
-    @Override
-    public void goalStarted(Event goal) {
-        this.eventLogger.publishEvent(agentName, new GoalCreated(goal));
-       
-    }
-
-    @Override
-    public void goalFinished(Trigger goal, GoalStates result) {
-        this.eventLogger.publishEvent(agentName, new GoalRemoved(goal, result, getTS().getC().getSelectedIntention()));
-    }
-
-    @Override
-    public void goalFailed(Trigger goal, Term reason) {
-        this.eventLogger.publishEvent(agentName, new GoalRemoved(goal, GoalStates.failed, getTS().getC().getSelectedIntention()));
-    }
-
-    @Override
-    public void goalSuspended(Trigger goal, Term reason) {
-        this.eventLogger.publishEvent(agentName, new GoalSuspended(goal, getTS().getC().getSelectedIntention(), reason));
-    }
-   @Override
-    public void goalResumed(Trigger goal, Term reason) {
-        this.eventLogger.publishEvent(agentName, new GoalResumed(goal, getTS().getC().getSelectedIntention(), reason));
-    }
-    @Override
-    public void goalExecuting(Trigger goal, Term reason) {
-        this.eventLogger.publishEvent(agentName, new PlanSelected(goal, getTS().getC().getSelectedIntention(), reason));
-    }
-
-    // Circumstance Listener Interface
-
-    @Override
-    public void eventAdded(Event e) {
-        Trigger trigger = e.getTrigger();
-        if (trigger.getType().equals(Trigger.TEType.belief)) {
-            Literal beliefBaseLiteral = getBB().contains(trigger.getLiteral());
-
-            switch (trigger.getOperator()) {
-                  case add -> {
-                  
-                    Literal src = trigger.getLiteral().getAnnot("source");
-                    if (src != null && src.getTerms().stream().anyMatch(s -> s.toString().equals("percept"))) {
-                        eventLogger.publishEvent(agentName, new NewPercept(trigger));
-                    }
-                    if (beliefBaseLiteral == null) {
-                        eventLogger.publishEvent(agentName, new NewArtifactSignal(trigger));
-                    } else if (beliefBaseLiteral.getSources().size() == 1) {
-                        eventLogger.publishEvent(agentName, new BeliefAdded(trigger));
-                    } else {
-                        eventLogger.publishEvent(agentName, new BeliefFromSrcAdded(trigger));
-                    }
-                }
-                case del -> {
-                    eventLogger.publishEvent(agentName, new BeliefFromSrcRemoved(trigger));
-                    if (beliefBaseLiteral == null) {
-                        eventLogger.publishEvent(agentName, new BeliefRemoved(trigger));
-                    }
-                }
-            }
-        } else if (trigger.getType().equals(Trigger.TEType.signal)) { // signal message from another agent
-            eventLogger.publishEvent(agentName, new NewAgentSignal(trigger));
-        }
-    }
-    
-    @Override
-    public void intentionAdded(Intention i) {
-        this.eventLogger.publishEvent(agentName, new IntentionCreated(i));
-    }
-
-    @Override
-    public void intentionDropped(Intention i) {
-        this.eventLogger.publishEvent(agentName, new IntentionRemoved(i));
-    }
-
-    @Override
-    public void intentionSuspended(Trigger t, Intention i, Term reason) {
-        this.eventLogger.publishEvent(agentName, new IntentionSuspended(i, reason));
-    }
-
-    @Override
-    public void intentionWaiting(Intention i, Term reason) {
-        System.out.println(reason);
-        this.eventLogger.publishEvent(agentName, new IntentionWaiting(i, reason));
-    }
-
-    // Agent class
 
     @Override
     public Message selectMessage(Queue<Message> messages) {
         Message message = super.selectMessage(messages);
-        this.eventLogger.publishEvent(agentName, new SelectedMessage(message));
+        helper.onMessageSelected(message);
         return message;
     }
 
@@ -196,96 +75,106 @@ public class NormativeLogAg extends NormativeAg implements GoalListener, Circums
     public boolean socAcc(Message m) {
         boolean accept = super.socAcc(m);
         if (accept) {
-            this.eventLogger.publishEvent(agentName, new NewSpeechActMessage(m));
+            helper.onMessageAccepted(m);
         }
         return accept;
     }
 
-    // Plan listener Interface
+    // ── GoalListener ──────────────────────────────────────────────────
+
+    @Override
+    public void goalStarted(Event goal) {
+        helper.onGoalStarted(goal);
+    }
+
+    @Override
+    public void goalFinished(Trigger goal, GoalStates result) {
+        helper.onGoalFinished(goal, result, getTS().getC().getSelectedIntention());
+    }
+
+    @Override
+    public void goalFailed(Trigger goal, Term reason) {
+        helper.onGoalFailed(goal, getTS().getC().getSelectedIntention());
+    }
+
+    @Override
+    public void goalSuspended(Trigger goal, Term reason) {
+        helper.onGoalSuspended(goal, getTS().getC().getSelectedIntention(), reason);
+    }
+
+    @Override
+    public void goalResumed(Trigger goal, Term reason) {
+        helper.onGoalResumed(goal, getTS().getC().getSelectedIntention(), reason);
+    }
+
+    @Override
+    public void goalExecuting(Trigger goal, Term reason) {
+        helper.onGoalExecuting(goal, getTS().getC().getSelectedIntention(), reason);
+    }
+
+    // ── CircumstanceListener ──────────────────────────────────────────
+
+    @Override
+    public void eventAdded(Event e) {
+        helper.onEventAdded(e, getBB());
+    }
+
+    @Override
+    public void intentionAdded(Intention i) {
+        helper.onIntentionAdded(i);
+    }
+
+    @Override
+    public void intentionDropped(Intention i) {
+        helper.onIntentionDropped(i);
+    }
+
+    @Override
+    public void intentionSuspended(Trigger t, Intention i, Term reason) {
+        helper.onIntentionSuspended(i, reason);
+    }
+
+    @Override
+    public void intentionWaiting(Intention i, Term reason) {
+        helper.onIntentionWaiting(i, reason);
+    }
+
+    // ── PlanLibraryListener ───────────────────────────────────────────
 
     @Override
     public void planAdded(Plan plan) {
-        this.eventLogger.publishEvent(agentName, new PlanAdded(plan));
+        helper.onPlanAdded(plan);
     }
 
     @Override
     public void planRemoved(Plan plan) {
-        this.eventLogger.publishEvent(agentName, new PlanRemoved(plan));
+        helper.onPlanRemoved(plan);
     }
-    // Normative Listener Interface
+
+    // ── NormativeListener ─────────────────────────────────────────────
 
     @Override
     public void created(NormInstance o) {
-        if (o.isObligation()) {
-            eventLogger.publishEvent(agentName, new ObligationActivated(o));
-        } else if (o.isProhibition()) {
-            eventLogger.publishEvent(agentName, new ProhibitionActivated(o));
-        } else if (o.isPermission()) {
-            eventLogger.publishEvent(agentName, new PermissionActivated(o));
-        }
+        helper.onNormCreated(o);
     }
 
     @Override
     public void fulfilled(NormInstance o) {
-        if (o.isObligation()) {
-            eventLogger.publishEvent(agentName, new ObligationFulfilled(o));
-        } else if (o.isProhibition()) {
-            eventLogger.publishEvent(agentName, new ProhibitionFulfilled(o));
-        }
-        logSanctionRules(o, NPLInterpreter.EventType.fulfilled);
+        helper.onNormFulfilled(o, interpreter, getBB());
     }
 
     @Override
     public void unfulfilled(NormInstance o) {
-        if (o.isObligation()) {
-            eventLogger.publishEvent(agentName, new ObligationUnfulfilled(o));
-        } else if (o.isProhibition()) {
-            eventLogger.publishEvent(agentName, new ProhibitionUnfulfilled(o));
-        }
-        logSanctionRules(o, NPLInterpreter.EventType.unfulfilled);
+        helper.onNormUnfulfilled(o, interpreter, getBB());
     }
 
     @Override
     public void inactive(NormInstance o) {
-        if (o.isObligation()) {
-            eventLogger.publishEvent(agentName, new ObligationInactivated(o));
-        } else if (o.isProhibition()) {
-            eventLogger.publishEvent(agentName, new ProhibitionInactivated(o));
-        } else if (o.isPermission()) {
-            eventLogger.publishEvent(agentName, new PermissionInactivated(o));
-        }
-        logSanctionRules(o, NPLInterpreter.EventType.inactive);
-    }
-
-    /**
-     * For each sanction rule reference on the norm, logs SanctionRuleApplicable.
-     
-     */
-    private void logSanctionRules(NormInstance o, NPLInterpreter.EventType eventType) {
-        try {
-            List<Literal> sanctionRefs = switch (eventType) {
-                case unfulfilled -> o.getNorm().ifUnfulfilledSanction();
-                case fulfilled   -> o.getNorm().ifFulfilledSanction();
-                case inactive    -> o.getNorm().ifInactiveSanction();
-                default          -> null;
-            };
-            if (sanctionRefs == null) return;
-
-            for (Literal sr : sanctionRefs) {
-                SanctionInfo info = new SanctionInfo(o.getNorm().getId(), eventType, sr, interpreter);
-                eventLogger.publishEvent(agentName, new SanctionRuleApplicable(info));
-
-                Literal consequence = info.getConsequenceLiteral();
-                if (consequence != null && getBB().contains(consequence) != null) {
-                    eventLogger.publishEvent(agentName, new SanctionCreated(info));
-                }
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        helper.onNormInactive(o, interpreter, getBB());
     }
 
     @Override
     public void sanction(String normId, NPLInterpreter.EventType event, Literal sanction) {
+        // no-op: sanction events handled via logSanctionRules in the helper
     }
 }
