@@ -1,33 +1,45 @@
 /*
- 
- * n_verify_inventory    OBLIGATION  : payment_received(true)  → fulfilled
- * n_manager_audit       OBLIGATION  : audit_required(true)    → UNFULFILLED + sanction
- * n_no_ship_unverified  PROHIBITION : shipment_ready(true)    → fulfilled (compliance)
- * n_notify_customer     OBLIGATION  : order_shipped(true)     → fulfilled
+ * manager_norms.npl
+ *
+ * n_manager_must_process  OBLIGATION  : payment_received(true) → FULFILLED
+ *   Manager verifies stock and assigns picking after payment.
+ *
+ * n_manager_must_restock  OBLIGATION  : stock_low(true) → UNFULFILLED + SANCTION
+ *   Inventory detects stock_low after picking. Manager has no supplier on
+ *   record → contact_supplier goal fails → deadline expires → UNFULFILLED.
+ *
+ * n_no_ship_unverified    PROHIBITION : shipment_ready(true) → UNFULFILLED + SANCTION
+ *   Once packing is done, manager must NOT ship without QC. Under time
+ *   pressure from the restock failure, manager ships directly → VIOLATION.
+ *
+ * n_notify_customer       OBLIGATION  : order_shipped(true) → FULFILLED
+ *   After shipping (even the violated one), manager still notifies customer.
  */
-
 scope main {
 
-    norm n_verify_inventory
+    norm n_manager_must_process
     : payment_received(true)
-    -> obligation(warehouse_manager, n_verify_inventory, verify_and_assign("ORDER-001","book:3,pen:2"), `30 seconds`).
+    -> obligation(warehouse_manager, n_manager_must_process, process_order("ORDER-001"), `30 seconds`).
 
-    // Short deadline — manager is busy with order, audit is missed → UNFULFILLED
-norm n_manager_audit
-    : audit_required(true)
-    -> obligation(warehouse_manager, n_manager_audit, complete_audit, shift_ended(true))
-    if unfulfilled: s_audit_penalty.
-    sanction-rule s_audit_penalty
+    norm n_manager_must_restock
+    : stock_low(true)
+    -> obligation(warehouse_manager, n_manager_must_restock, contact_supplier("book"), `10 seconds`)
+    if unfulfilled: s_restock_penalty.
+
+    sanction-rule s_restock_penalty
     : true
-    -> sanction(warehouse_manager, audit_violation_penalty).
+    -> sanction(warehouse_manager, restock_violation_penalty).
 
-    // Manager never attempts ship_without_check → deadline passes → ProhibitionFulfilled
     norm n_no_ship_unverified
     : shipment_ready(true)
-    -> prohibition(warehouse_manager, n_no_ship_unverified, ship_without_check("ORDER-001"), `10 seconds`).
+    -> prohibition(warehouse_manager, n_no_ship_unverified, ship_without_qc("ORDER-001"), `15 seconds`)
+    if unfulfilled: s_shipping_penalty.
+
+    sanction-rule s_shipping_penalty
+    : true
+    -> sanction(warehouse_manager, shipping_violation_penalty).
 
     norm n_notify_customer
     : order_shipped(true)
     -> obligation(warehouse_manager, n_notify_customer, notify_customer("ORDER-001"), `30 seconds`).
-
 }

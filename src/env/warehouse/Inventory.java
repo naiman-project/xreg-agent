@@ -2,16 +2,15 @@ package warehouse;
 
 import cartago.*;
 
-/**
- * Inventory — tracks stock levels for warehouse items.
- * Focused by manager, picker, and packer.
- */
+
 public class Inventory extends Artifact {
 
+    private static final int REORDER_THRESHOLD = 3;
+
     void init() {
-        defineObsProperty("stock_book",  50);
-        defineObsProperty("stock_pen",   100);
-        System.out.println("[INV] Inventory ready. book=50, pen=100");
+        defineObsProperty("stock_book", 5);   
+        defineObsProperty("stock_pen",  100);
+        System.out.println("[INV] Inventory ready. book=5, pen=100 (reorder threshold=" + REORDER_THRESHOLD + ")");
     }
 
     @OPERATION
@@ -24,11 +23,20 @@ public class Inventory extends Artifact {
                 ObsProperty p = getObsProperty("stock_" + item);
                 if (p != null && p.intValue() >= qty) {
                     p.updateValue(p.intValue() - qty);
-                    System.out.println("[INV] Picked " + qty + "x " + item + ". Remaining: " + p.intValue());
+                    int remaining = p.intValue();
+                    System.out.println("[INV] Picked " + qty + "x " + item
+                        + ". Remaining: " + remaining);
+                
+                    if (remaining < REORDER_THRESHOLD && !hasObsProperty("stock_low")) {
+                        defineObsProperty("stock_low", true);
+                        System.out.println("[INV] *** Stock low detected for " + item
+                            + " (remaining=" + remaining + " < threshold=" + REORDER_THRESHOLD
+                            + ") → n_manager_must_restock activates. ***");
+                    }
                 } else {
                     int have = (p != null) ? p.intValue() : 0;
-                    System.out.println("[INV] Insufficient " + item + ": need " + qty + " have " + have);
-                    signal("stock_insufficient", item);
+                    System.out.println("[INV] Insufficient " + item
+                        + ": need " + qty + " have " + have);
                 }
             }
         }
@@ -41,6 +49,14 @@ public class Inventory extends Artifact {
             p.updateValue(p.intValue() + qty);
         } else {
             defineObsProperty("stock_" + item, qty);
+        }
+        
+        if (hasObsProperty("stock_low")) {
+            ObsProperty bookProp = getObsProperty("stock_book");
+            if (bookProp != null && bookProp.intValue() >= REORDER_THRESHOLD) {
+                removeObsProperty("stock_low");
+                System.out.println("[INV] Stock restored above threshold — stock_low cleared.");
+            }
         }
         System.out.println("[INV] Restocked " + qty + "x " + item);
     }

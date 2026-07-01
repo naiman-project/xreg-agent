@@ -1,9 +1,9 @@
 /*
+ * packer_norms.npl
  *
- * n_packer_must_verify  OBLIGATION : items_at_station(true) → fulfilled
- * n_packer_must_pack    OBLIGATION : items_verified(true)   → fulfilled
+ * n_packer_must_verify  OBLIGATION : items_at_station(true) → FULFILLED
+ * n_packer_must_pack    OBLIGATION : items_verified(true)   → FULFILLED
  */
-
 scope main {
 
     norm n_packer_must_verify
@@ -13,5 +13,4 @@ scope main {
     norm n_packer_must_pack
     : items_verified(true)
     -> obligation(packer, n_packer_must_pack, package_and_prepare("ORDER-001"), `60 seconds`).
-
 }
