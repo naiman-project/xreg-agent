@@ -44,6 +44,7 @@ public void initAg() {
 
     try {
         this.interpreter.addListener(this);
+        this.saiEngine.addConstitutiveListener(this);
     } catch (Exception e) {
         System.err.println("[AdaptiveNormativeLogAg] Warning: could not register NormativeListener: " + e.getMessage());
     }
