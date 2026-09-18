@@ -8,6 +8,7 @@
 defaultTasks 'run'
 
 apply plugin: 'java'
+apply plugin: 'maven-publish'
 
 version '1.0'
 group   'org.jacamo'
@@ -66,6 +67,41 @@ task run (type: JavaExec, dependsOn: 'classes') {
     classpath sourceSets.main.runtimeClasspath
 }
 
+publishing {
+    publications {
+        maven(MavenPublication) {
+            from components.java
+        }
+    }
+}
+
+task publishMavenGitHub(dependsOn: ['publishToMavenLocal']) {
+    group "publishing"
+    doLast {
+        def wdir = System.getProperty("user.home")+'/.m2/repository/org/jacamo/nagent-adapt'
+        def rdir = System.getProperty("user.home")+'/.m2/mvn-repo'
+        exec {
+            commandLine 'git', 'pull'
+            workingDir rdir
+        }
+        copy {
+            from wdir
+            into rdir + '/org/jacamo/nagent'
+        }
+        exec {
+            commandLine 'git', 'add', '*'
+            workingDir rdir
+        }
+        exec {
+            commandLine 'git', 'commit', '-a', '-m', 'new version of nagent '+project.version
+            workingDir rdir
+        }
+        exec {
+            commandLine 'git', 'push'
+            workingDir rdir
+        }
+    }
+}
 
 task uberJar(type: Jar, dependsOn: 'classes') {
     group      ' JaCaMo'
