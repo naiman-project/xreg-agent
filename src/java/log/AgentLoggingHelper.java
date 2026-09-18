@@ -15,6 +15,7 @@ import event.intentionEvent.IntentionWaiting;
 import event.eventInfo.SanctionInfo;
 import event.normEvent.SanctionCreated;
 import event.normEvent.SanctionRuleApplicable;
+import event.normEvent.constitutive.*;
 import event.normEvent.obligation.ObligationActivated;
 import event.normEvent.obligation.ObligationFulfilled;
 import event.normEvent.obligation.ObligationInactivated;
@@ -37,15 +38,15 @@ import jason.asSemantics.Event;
 import jason.asSemantics.GoalListener.GoalStates;
 import jason.asSemantics.Intention;
 import jason.asSemantics.Message;
-import jason.asSyntax.Literal;
-import jason.asSyntax.Plan;
-import jason.asSyntax.Term;
-import jason.asSyntax.Trigger;
+import jason.asSyntax.*;
 import jason.bb.BeliefBase;
 import logger.EventLogger;
 import logger.EventLoggerImpl;
 import npl.NPLInterpreter;
 import npl.NormInstance;
+import sai.main.lang.semantics.statusFunction.AgentStatusFunction;
+import sai.main.lang.semantics.statusFunction.EventStatusFunction;
+import sai.main.lang.semantics.statusFunction.StateStatusFunction;
 
 import java.util.List;
 
@@ -242,5 +243,29 @@ public class AgentLoggingHelper {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    public void onStateAssignmentAdded(String assignee, StateStatusFunction sf) {
+        eventLogger.publishEvent(agentName, new StateStatusFunctionAdded(assignee, sf));
+    }
+
+    public void onAgentAssignmentAdded(String assignee, AgentStatusFunction sf) {
+        eventLogger.publishEvent(agentName, new AgentStatusFunctionAdded(assignee, sf));
+    }
+
+    public void onEventAssignmentAdded(String assignee, EventStatusFunction sf, Atom agent) {
+        eventLogger.publishEvent(agentName, new EventStatusFunctionAdded(assignee, sf, agent));
+    }
+
+    public void onStateAssignmentRemoved(String assignee, StateStatusFunction sf) {
+        eventLogger.publishEvent(agentName, new StateStatusFunctionSuppressed(assignee, sf));
+    }
+
+    public void onAgentAssignmentRemoved(String assignee, AgentStatusFunction sf) {
+        eventLogger.publishEvent(agentName, new AgentStatusFunctionSuppressed(assignee, sf));
+    }
+
+    public void onEventAssignmentRemoved(String assignee, EventStatusFunction sf, AgentStatusFunction agent) {
+        eventLogger.publishEvent(agentName, new EventStatusFunctionSuppressed(assignee, sf, agent));
     }
 }

@@ -1,16 +1,18 @@
 package log;
 
 import adaptation.agent.ANormativeAgentSAI;
+import event.normEvent.obligation.ObligationInactivated;
 import event.planEvent.SelectPlanEvent;
 import jason.asSemantics.*;
-import jason.asSyntax.Literal;
-import jason.asSyntax.Plan;
-import jason.asSyntax.Term;
-import jason.asSyntax.Trigger;
+import jason.asSyntax.*;
 import jason.pl.PlanLibraryListener;
 import npl.NPLInterpreter;
 import npl.NormInstance;
 import npl.NormativeListener;
+import sai.main.institution.ConstitutiveListener;
+import sai.main.lang.semantics.statusFunction.AgentStatusFunction;
+import sai.main.lang.semantics.statusFunction.EventStatusFunction;
+import sai.main.lang.semantics.statusFunction.StateStatusFunction;
 
 
 import java.util.List;
@@ -21,7 +23,7 @@ import java.util.Queue;
  *
  */
 public class AdaptiveNormativeLogAg extends ANormativeAgentSAI
-        implements GoalListener, CircumstanceListener, PlanLibraryListener, NormativeListener {
+        implements GoalListener, CircumstanceListener, PlanLibraryListener, NormativeListener, ConstitutiveListener {
 
     private AgentLoggingHelper helper;
 
@@ -174,5 +176,35 @@ public void eventAdded(Event e) {
     @Override
     public void sanction(String normId, NPLInterpreter.EventType event, Literal sanction) {
         // no-op: sanction events handled via logSanctionRules in the helper
+    }
+
+    @Override
+    public void addStateAssignment(String assignee, StateStatusFunction sf) {
+        helper.onStateAssignmentAdded(assignee, sf);
+    }
+
+    @Override
+    public void addAgentAssignment(String assignee, AgentStatusFunction sf) {
+        helper.onAgentAssignmentAdded(assignee, sf);
+    }
+
+    @Override
+    public void addEventAssignment(String assignee, EventStatusFunction sf, Atom agent) {
+        helper.onEventAssignmentAdded(assignee, sf, agent);
+    }
+
+    @Override
+    public void removeStateAssignment(String assignee, StateStatusFunction sf) {
+        helper.onStateAssignmentRemoved(assignee, sf);
+    }
+
+    @Override
+    public void removeAgentAssignment(String assignee, AgentStatusFunction sf) {
+        helper.onAgentAssignmentRemoved(assignee, sf);
+    }
+
+    @Override
+    public void removeEventAssignment(String assignee, EventStatusFunction sf, AgentStatusFunction agent) {
+        helper.onEventAssignmentRemoved(assignee, sf, agent);
     }
 }
