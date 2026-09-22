@@ -1,0 +1,9 @@
+institution_id : test .
+
+status_functions:
+states: execute(Who, What, How).
+
+
+constitutive_rules:
+
+1: order(N) count-as execute(executor, n, designed(modify, subject, N)) .

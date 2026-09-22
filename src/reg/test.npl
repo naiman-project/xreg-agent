@@ -1,0 +1,10 @@
+scope main {
+
+    norm n : order(N)
+        -> obligation(alice, n, complete_order(N), false)
+    .
+
+    norm exe : execute(executor, NID, designed(modify, subject, X))
+        -> obligation(executor, exe, executed(executor, NID, designed(modify, subject, X)), `2 minutes`)
+    .
+}

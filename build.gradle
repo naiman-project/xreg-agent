@@ -199,6 +199,19 @@ task testJaCaMo {
         }
     }
 }
+
+task runExeTest (type: JavaExec, dependsOn: 'classes') {
+    group       ' JaCaMo'
+    description 'runs the JaCaMo application'
+    doFirst {
+        mkdir 'log'
+    }
+    mainClass = 'jacamo.infra.JaCaMoLauncher'
+    args 'test-exe.jcm'
+    // jvmArgs '-Xss15m'
+    classpath sourceSets.main.runtimeClasspath
+}
+
 tasks.test.finalizedBy testJaCaMo
 
 clean {
